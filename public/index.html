@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rams WiFi</title>
+    <style>
+      :root { --bg:#0b1220; --card:#121a2b; --border:#1f2a44; --text:#e6e9ef; --muted:#8a98b3; --brand:#5b8cff; }
+      * { box-sizing: border-box; }
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; background: var(--bg); color: var(--text); }
+      .wrap { min-height: 100vh; display: grid; align-content: center; justify-content: center; padding: 16px; }
+      .card { width: 100%; max-width: 420px; padding: 20px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+      h1 { margin: 0 0 10px; font-size: 22px; }
+      p { margin: 0 0 14px; color: #b5c0d0; font-size: 15px; }
+      button { width: 100%; height: 48px; border-radius: 10px; border: none; background: var(--brand); color: white; font-weight: 700; cursor: pointer; font-size: 16px; }
+      button:hover { filter: brightness(1.05); }
+      .btn-green { background: #22c55e; }
+      .btn-green:hover { filter: brightness(1.08); }
+      .price { font-size: 24px; font-weight: 800; margin: 6px 0 10px; }
+      .muted { color: var(--muted); font-size: 12px; }
+      .plans { display: grid; gap: 12px; }
+      input { width: 100%; height: 48px; border-radius: 10px; border: 1px solid var(--border); background: #0e1626; color: var(--text); padding: 0 12px; font-size: 16px; }
+      hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+      @media (min-width: 480px) { h1 { font-size: 24px; } .price { font-size: 28px; } }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+    <div class="card">
+      <h1>Rams WiFi Access</h1>
+      <p>Select a plan and pay with MTN or Airtel Mobile Money.</p>
+      <div class="plans">
+        <div>
+          <div class="price">UGX 1,500</div>
+          <button data-plan="daily">Buy Daily Pass</button>
+        </div>
+        <div>
+          <div class="price">UGX 8,000</div>
+          <button data-plan="weekly">Buy Weekly Pass</button>
+        </div>
+        <div>
+          <div class="price">UGX 20,000</div>
+          <button data-plan="monthly">Buy Monthly Pass</button>
+        </div>
+      </div>
+      <p class="muted">Enter your phone number when prompted to complete payment.</p>
+      <hr/>
+      <p>Already have a code? Enter it here to activate:</p>
+      <input id="activate-phone" placeholder="07XXXXXXXX" style="margin:8px 0 10px"/>
+      <input id="activate-code" placeholder="CODE" style="margin:0 0 10px"/>
+      <button id="activate-btn">Activate Code</button>
+      <p id="activate-status" class="muted" style="margin-top:8px"></p>
+      <hr/>
+      <a href="tel:0742535506" style="text-decoration:none"><button type="button" class="btn-green">Contact us</button></a>
+    </div>
+    </div>
+    </div>
+
+    <script>
+      function wire(button) {
+        button.addEventListener('click', () => {
+          const plan = button.getAttribute('data-plan');
+          window.location.href = `/payment.html?plan=${plan}`;
+        });
+      }
+      document.querySelectorAll('button[data-plan]')?.forEach(wire);
+
+      const redeemBtn = document.getElementById('activate-btn');
+      redeemBtn.addEventListener('click', async () => {
+        const phone = document.getElementById('activate-phone').value.trim();
+        const code = document.getElementById('activate-code').value.trim().toUpperCase();
+        const status = document.getElementById('activate-status');
+        status.textContent = '';
+        if (!/^0\d{9}$/.test(phone)) {
+          status.textContent = 'Enter a valid Ugandan phone like 07XXXXXXXX';
+          return;
+        }
+        if (!/^[A-Z0-9]{4,10}$/.test(code)) {
+          status.textContent = 'Enter a valid code';
+          return;
+        }
+        redeemBtn.disabled = true;
+        try {
+          // Static hosting: no backend available here
+          status.textContent = 'Activation requires backend. Set up Firebase Functions to enable this.';
+        } catch {
+          status.textContent = 'Activation not available offline';
+        } finally {
+          redeemBtn.disabled = false;
+        }
+      });
+    </script>
+  </body>
+  </html>
+
+

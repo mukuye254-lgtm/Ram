@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Complete Payment - Rams WiFi</title>
+    <style>
+      :root { --bg:#0b1220; --card:#121a2b; --border:#1f2a44; --text:#e6e9ef; --muted:#8a98b3; --brand:#5b8cff; }
+      * { box-sizing: border-box; }
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; background: var(--bg); color: var(--text); }
+      .wrap { min-height: 100vh; display: grid; align-content: center; justify-content: center; padding: 16px; }
+      .card { width: 100%; max-width: 420px; padding: 20px; background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+      h1 { margin: 0 0 10px; font-size: 22px; }
+      p { margin: 0 0 14px; color: #b5c0d0; font-size: 15px; }
+      button { width: 100%; height: 48px; border-radius: 10px; border: none; background: var(--brand); color: white; font-weight: 700; cursor: pointer; font-size: 16px; }
+      button:hover { filter: brightness(1.05); }
+      button:disabled { opacity: 0.6; cursor: not-allowed; }
+      .price { font-size: 32px; font-weight: 800; margin: 12px 0 20px; color: #5b8cff; }
+      .muted { color: var(--muted); font-size: 12px; }
+      input { width: 100%; height: 48px; border-radius: 10px; border: 1px solid var(--border); background: #0e1626; color: var(--text); padding: 0 12px; font-size: 16px; margin-bottom: 12px; }
+      a { color: var(--brand); text-decoration: none; }
+      .plan-badge { display: inline-block; background: #1f2a44; padding: 4px 12px; border-radius: 6px; font-size: 13px; margin-bottom: 8px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+    <div class="card">
+      <h1>Complete Your Payment</h1>
+      <div class="plan-badge" id="plan-name">Loading...</div>
+      <div class="price" id="price">UGX 0</div>
+      <p>Enter your MTN or Airtel Mobile Money number to receive a payment prompt.</p>
+      
+      <input id="phone" type="tel" placeholder="07XXXXXXXX" autofocus />
+      
+      <button id="pay-btn">Pay Now</button>
+      <p id="status" class="muted" style="margin-top:8px; min-height:20px"></p>
+      
+      <p style="margin-top:16px"><a href="/">← Back to plans</a></p>
+    </div>
+    </div>
+
+    <script>
+      const API_URL = 'http://localhost:3000/api';
+      
+      // Get plan from URL
+      const params = new URLSearchParams(window.location.search);
+      const plan = params.get('plan') || 'daily';
+      
+      const planConfig = {
+        daily: { amount: 1500, name: 'Daily WiFi Pass', label: 'Daily Pass' },
+        weekly: { amount: 8000, name: 'Weekly WiFi Pass', label: 'Weekly Pass' },
+        monthly: { amount: 20000, name: 'Monthly WiFi Pass', label: 'Monthly Pass' }
+      };
+      
+      const selected = planConfig[plan] || planConfig.daily;
+      
+      // Update UI immediately
+      document.getElementById('plan-name').textContent = selected.label;
+      document.getElementById('price').textContent = 'UGX ' + selected.amount.toLocaleString();
+      
+      // Setup event listeners
+      const payBtn = document.getElementById('pay-btn');
+      const phoneInput = document.getElementById('phone');
+      const status = document.getElementById('status');
+      
+      payBtn.addEventListener('click', async () => {
+        const phone = phoneInput.value.trim();
+        
+        if (!/^0\d{9}$/.test(phone)) {
+          status.textContent = 'Please enter a valid phone number like 0774355874';
+          status.style.color = '#ef4444';
+          return;
+        }
+        
+        payBtn.disabled = true;
+        payBtn.textContent = 'Processing...';
+        status.textContent = 'Sending payment request...';
+        status.style.color = '#8a98b3';
+        
+        try {
+          const res = await fetch(`${API_URL}/request-payment`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              phone: phone,
+              amount: selected.amount,
+              plan: plan
+            })
+          });
+          
+          const data = await res.json();
+          
+          if (res.ok) {
+            status.textContent = `✓ Payment request sent! Check your phone (${phone}) to approve the payment. Reference: ${data.reference}`;
+            status.style.color = '#22c55e';
+            phoneInput.value = '';
+            setTimeout(() => {
+              window.location.href = '/success.html';
+            }, 3000);
+          } else {
+            status.textContent = '✗ ' + (data.error || 'Payment request failed. Please try again.');
+            status.style.color = '#ef4444';
+          }
+        } catch (e) {
+          status.textContent = '✗ Connection error. Please check your internet and try again.';
+          status.style.color = '#ef4444';
+        } finally {
+          payBtn.disabled = false;
+          payBtn.textContent = 'Pay Now';
+        }
+      });
+      
+      // Allow Enter key to submit
+      phoneInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') payBtn.click();
+      });
+    </script>
+  </body>
+  </html>
